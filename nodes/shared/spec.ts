@@ -26,7 +26,7 @@ export const SPEC = {
     "sample": {
       "key": {
         "id": "key_5m7p9r1t3v5x7z9b1d3f5h7k9m1p3r5t",
-        "key_id": "a1b2c3d4e5f6g7h8",
+        "key_id": "example_key_id",
         "name": "Production server",
         "mode": "live",
         "scopes": [
