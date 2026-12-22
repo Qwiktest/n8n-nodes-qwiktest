@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-qwiktest",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Qwiktest nodes for n8n: enrol students, create login links and tests, find results, and trigger on results, enrolments, form registrations and store orders.",
   "keywords": [
     "n8n-community-node-package",

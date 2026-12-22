@@ -34,8 +34,8 @@ Required fields are at the top; everything else is under **Additional Fields**. 
 (`{"crm_id": "L-2231"}`) and come back in webhooks. A search that finds nothing returns no items. With **Continue On
 Fail** a failed item returns `{ "error": "<Qwiktest's message>" }`.
 
-Test → Create From Template needs the Qwiktest API release with test authoring (`POST /v1/tests`); the Test series
-dropdown fills in once that release is live.
+Test → Create From Template copies a test you already made in Qwiktest (questions, sections, rules) and can publish the
+copy straight away; the Test series dropdown lists your series.
 
 ## Qwiktest Trigger
 
@@ -49,13 +49,39 @@ Before you activate:
 - **Your n8n URL must be public and https** (not `localhost`), and its domain must be listed in Qwiktest →
   Developers → **Allowed domains** (tick *Include subdomains* for n8n cloud, e.g. `app.n8n.cloud`). Webhooks only go to
   allowed domains.
-- **Webhook endpoints count against your plan:** each active trigger uses one (Pro 3 live, Business 10; sandbox keys 2).
+- **Webhook endpoints count against your plan:** each active trigger uses one (Pro 10 live, Business 25; sandbox keys 2).
   Delete unused ones on the Developers page or ask Qwiktest for a higher limit.
 - The key needs `webhooks:manage`. **Options → Include names, emails and phones** also needs `students:contact`.
 
 Every call is checked against the `Qwiktest-Signature` header (HMAC-SHA256 with the secret Qwiktest returned when the
 trigger was registered, timestamps within 5 minutes); bad calls get 401. Delivery is at least once and in no particular
 order: dedupe on `id` if a duplicate would hurt. Missed events stay listed for 90 days (`GET /v1/events`).
+
+## Example workflows
+
+**Sell a test on your website** (Razorpay, Stripe, WooCommerce, Shopify… → Qwiktest)
+1. Trigger: your payment app's "payment captured" / "order paid".
+2. Qwiktest → Enrolment → Create: test or series, the buyer's name and email (phone optional), and your own user id.
+3. Qwiktest → Login Link → Create for the same student and test.
+4. Send the link by WhatsApp, SMS or email. One tap signs them in; no password.
+
+**Results to a sheet and the parent's WhatsApp**
+1. Qwiktest Trigger: Test Submitted (New Result), or Results Released if you hold results back.
+2. Google Sheets → Append row: your user id, score, out of, rank, percentile (`data.external_user_id`, `data.score`,
+   `data.max_score`, `data.rank`, `data.percentile`).
+3. Your WhatsApp / SMS app: send the score to the number you keep in your CRM (matched by `data.external_user_id`).
+
+**Lead form → test → follow-up**
+1. Qwiktest Trigger: New Form Registration (or a form in another app).
+2. Batch → Add Student, then Enrolment → Create for your scholarship or entrance test.
+3. Wait for Qwiktest Trigger: Test Submitted, then IF score ≥ your cut-off → your CRM / counsellor's queue.
+
+**Weekly test from a template**
+1. Schedule Trigger: every Sunday 6 pm.
+2. Test → Create From Template with this week's name and dates, Publish on.
+3. Enrolment → Create for each student in your list, then send each a Login Link.
+
+Full API reference, every event's fields and error codes: [qwiktest.in/developers](https://qwiktest.in/developers).
 
 ## Develop
 
