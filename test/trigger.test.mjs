@@ -51,6 +51,37 @@ describe("Qwiktest Trigger: subscribe and unsubscribe", () => {
     assert.equal(staticData.endpointId, undefined);
   });
 
+  it("treats a 404 on delete as already removed", async () => {
+    const staticData = { endpointId: "whk_00000000000000000000000000000098", secret: "whsec_x", event: "order.paid" };
+    const ctx = fakeContext({ api, params: { event: "order.paid" }, staticData });
+    api.failNext(404, "NOT_FOUND");
+    assert.equal(await hooks.delete.call(ctx), true);
+    assert.equal(staticData.endpointId, undefined);
+    assert.deepEqual(ctx.warnings, []);
+  });
+
+  for (const [status, code] of [[401, "UNAUTHORIZED"], [403, "FORBIDDEN"], [429, "RATE_LIMITED"], [503, "UNAVAILABLE"]]) {
+    it(`never drops a ${status} on delete: logs the endpoint and status, throws, keeps the id for a retry`, async () => {
+      const id = "whk_00000000000000000000000000000097";
+      const staticData = { endpointId: id, secret: "whsec_x", event: "order.paid" };
+      const ctx = fakeContext({ api, params: { event: "order.paid" }, staticData });
+      api.failNext(status, code, `Refused with ${code}`);
+      await assert.rejects(hooks.delete.call(ctx), (error) => error.name === "NodeApiError");
+      assert.equal(staticData.endpointId, id);
+      assert.equal(ctx.warnings.length, 1);
+      assert.match(ctx.warnings[0], new RegExp(`${id}.*HTTP ${status}`));
+    });
+  }
+
+  it("never drops a network failure on delete", async () => {
+    const id = "whk_00000000000000000000000000000096";
+    const staticData = { endpointId: id, secret: "whsec_x", event: "order.paid" };
+    const ctx = fakeContext({ api: { ...api, url: "http://127.0.0.1:9" }, params: { event: "order.paid" }, staticData });
+    await assert.rejects(hooks.delete.call(ctx), (error) => error.name === "NodeApiError");
+    assert.equal(staticData.endpointId, id);
+    assert.match(ctx.warnings[0], new RegExp(id));
+  });
+
   it("shows the API's reason when the address is refused", async () => {
     const ctx = fakeContext({ api, params: { event: "order.paid" } });
     api.failNext(400, "WEBHOOK_URL_NOT_ALLOWED", "The webhook address must be https on one of your allowed domains (Developers → Allowed domains).");

@@ -116,7 +116,16 @@ export class QwiktestTrigger implements INodeType {
 					try {
 						await qwiktestRequest(this, 'DELETE', `/v1/webhook-endpoints/${encodeURIComponent(state.endpointId)}`);
 					} catch (error) {
-						if (errorStatus(error) !== 404) return false;
+						const status = errorStatus(error);
+						// 404: the endpoint is already gone (removed in Qwiktest, or an earlier delete), which is what we want.
+						if (status !== 404) {
+							// Keep the stored id so the next deactivation tries again, and say why it stopped.
+							this.logger.warn(
+								`Qwiktest Trigger could not remove webhook endpoint ${state.endpointId} (HTTP ${status ?? 'no response'})`,
+							);
+							const message = apiErrorMessage(error);
+							throw new NodeApiError(this.getNode(), error as JsonObject, message ? { message } : {});
+						}
 					}
 				}
 				delete state.endpointId;

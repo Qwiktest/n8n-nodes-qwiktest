@@ -29,9 +29,12 @@ export function fakeContext({ api, params = {}, items = [{ json: {} }], staticDa
   const credentials = { apiKey: api.key, baseUrl: api.url };
   const response = { statusCode: 200, sent: null, status(code) { this.statusCode = code; return this; }, send(text) { this.sent = text; return this; }, end() { return this; } };
   const paramFor = (index) => (Array.isArray(params) ? params[index] : params);
+  const warnings = [];
   return {
     response,
     staticData,
+    warnings,
+    logger: { warn: (text) => warnings.push(text), info() {}, debug() {}, error() {} },
     getInputData: () => items,
     getNode: () => NODE,
     getCredentials: async () => credentials,
